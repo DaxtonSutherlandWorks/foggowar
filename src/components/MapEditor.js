@@ -13,8 +13,10 @@ import { panPointerDown, panPointerMove, panPointerUp, zoomPointerWheel } from "
 import { resizeCanvas } from "../helpers/ToolbarUtils";
 import MapEditorToolBar from "./MapEditorToolBar";
 import { drawGuideDots, drawHoverGuide, drawInitialVisuals, drawViewportGrid, drawViewportSolid } from "../helpers/EditorDrawingUtils"; 
-//TODO: Some bugs with stamp selection and panning combined.
-//TODO: Bug where leaving the viewport or zooming/panning leaves a missmatched overlay until next normal cursor movement within the viewport.
+
+//TODO: Some bugs with stamp selection and panning combined. Stamps may be getting missaligned on moving them. Hard to replicate, happens when they are too far left? Suspect a coordinate missmatch... Happens if you draw to far left too.
+//TODO: Middle panning while drawing a polygon breaks drawing
+//TODO: Squares pop out when exiting stage right
 
 //Set up as class in order to access React.createRef
 const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, setCurrStamp, tileSize, setStampSelected}) => {
@@ -65,7 +67,7 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
      * -inactive: default, nothing is actively being done.
      * -painting: The user is currently drawing on the canvas
      * -selection: stamp selection is active, disable guide dots/painting, enables stamp clicking
-     * -panning: the panning tool is active, used to make the cursor grabby and disable guidedots/painting.
+     * -panning: the panning tool is active, used to make the cursor grabby and disable guidedots/painting. Panning is also a tool but this is in here for so middle mouse panning works
      * -selected: a stamp is selected and can be interacted with.
      * -resizing-stamp: a stamp handle is being dragged to resize.
      * -moving-stamp:a stamp is being dragged to move.
@@ -360,8 +362,8 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         const overlayContext = overlayContextRef.current;
         const { zoom, cameraX, cameraY } = viewportStateRef.current;
 
-        //Clears all overlays if not panning or in selection mode, so new ones can be rendered.
-        if (interactionStateRef.current.mode !== "selection" && interactionStateRef.current.mode !== "selected" && interactionStateRef.current.mode !== "panning")
+        //Clears all overlays if not in selection mode, so new ones can be rendered.
+        if (interactionStateRef.current.mode !== "selection" && interactionStateRef.current.mode !== "selected")
         {
             // Clear in screen coordinates.
             overlayContext.setTransform(1, 0, 0, 1, 0, 0);
@@ -382,31 +384,38 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
 
         overlayContextRef.current.save();
 
-        //Function selector
-        switch (interactionStateRef.current.tool)
+        //Function selector, ignored when actively panning
+        if (!interactionStateRef.current.grabbing)
         {
-            case "line":
-                linePointerMove(editorContextRef, pointer, brushSizeRef, brushColorRef, guidePoint);
-                break;
+            switch (interactionStateRef.current.tool)
+            {
+                case "line":
+                    linePointerMove(editorContextRef, pointer, brushSizeRef, brushColorRef, guidePoint);
+                    break;
 
-            case "square":
-                rectanglePointerMove(editorContextRef, brushSizeRef, pointer, guidePoint, brushColorRef);
-                break;
+                case "square":
+                    rectanglePointerMove(editorContextRef, brushSizeRef, pointer, guidePoint, brushColorRef);
+                    break;
 
-            case "circle":
-                circlePointerMove(editorContextRef, pointer, brushSizeRef, guidePoint, brushColorRef);
-                break;
+                case "circle":
+                    circlePointerMove(editorContextRef, pointer, brushSizeRef, guidePoint, brushColorRef);
+                    break;
 
-            case "polygon":
-                polygonPointerMove(editorContextRef, brushSizeRef, guidePoint, brushColorRef, pointer);
-                break;
+                case "polygon":
+                    polygonPointerMove(editorContextRef, brushSizeRef, guidePoint, brushColorRef, pointer);
+                    break;
 
-            case "stamp":
-                stampPointerMove(editorContextRef, guidePoint, stampImageRef.current, currStamp, pointer.world, selectedStampRef);
-                break;        
+                case "stamp":
+                    stampPointerMove(editorContextRef, guidePoint, stampImageRef.current, currStamp, pointer.world, selectedStampRef);
+                    break;
+                    
+                //Just break in the case of panning
+                case "pan":
+                    break;
 
-            default:
-                return;
+                default:
+                    return;
+            }
         }
 
         overlayContextRef.current.restore();
@@ -423,7 +432,6 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
             if (interactionStateRef.current.grabbing)
             {
                 panPointerMove(editorContextRef, pointer);
-
                 viewportMovementRerender();
             }
         }
@@ -466,6 +474,14 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         {
             interactionStateRef.current.grabbing = false;
             viewportRef.current.style.cursor = "grab";
+
+            //Restores default tool functionality if not set to pan
+            if (interactionStateRef.current.tool !== "pan")
+            {
+                interactionStateRef.current.mode = "inactive";
+                viewportRef.current.style.cursor = "default";
+            }
+            
         }
 
     }

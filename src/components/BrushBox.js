@@ -60,6 +60,7 @@ const BrushBox = ({paintTool, paintToolSetter, paintMode, paintModeSetter, delet
                 paintModeSetter("inactive");
                 break;
             case "pan":
+                paintToolSetter("pan");
                 paintModeSetter("panning");
                 break;
             default:

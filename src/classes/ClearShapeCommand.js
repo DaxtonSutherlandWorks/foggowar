@@ -20,8 +20,7 @@ export class ClearShapeCommand extends Command {
         addShape(editorContext.mapStateRef.current, this.shape);
         rebuildSolidViewArea(editorContext);
     }
-
-    //TODO: Clean this up to not rerender the whole canvas if possible
+    
     undo(editorContext) 
     {
         deleteShape(editorContext.mapStateRef.current, this.shape);
