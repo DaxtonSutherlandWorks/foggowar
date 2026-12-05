@@ -1,4 +1,4 @@
-import { rebuildShapeArea, rebuildSolidCanvas } from "../helpers/BrushUtils";
+import { rebuildSolidCanvas, rebuildSolidViewArea } from "../helpers/BrushUtils";
 import { addShape, deleteShape } from "../helpers/MapState";
 import { Command } from "./Command";
 
@@ -18,7 +18,7 @@ export class ClearShapeCommand extends Command {
     execute(editorContext) 
     {
         addShape(editorContext.mapStateRef.current, this.shape);
-        rebuildShapeArea(editorContext, this.shape);
+        rebuildSolidViewArea(editorContext);
     }
 
     //TODO: Clean this up to not rerender the whole canvas if possible

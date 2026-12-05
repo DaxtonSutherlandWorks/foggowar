@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "../styles/MapEditor.css"
 import {CommandManager} from "../classes/CommandManager"
-import { nearestGuidePoint} from "../helpers/BrushUtils";
+import { nearestGuidePoint, rebuildLineCanvas, rebuildStampCanvas} from "../helpers/BrushUtils";
 import { createInitialMapState} from "../helpers/MapState";
 import { createInitialViewportState, getPointerData } from "../helpers/ViewportUtils";
 import { linePointerDown, linePointerMove } from "../helpers/LineUtils";
@@ -12,7 +12,8 @@ import { stampPointerDown, stampPointerMove, stampPointerUp } from "../helpers/S
 import { panPointerDown, panPointerMove, panPointerUp, zoomPointerWheel } from "../helpers/PanZoomUtils";
 import { resizeCanvas } from "../helpers/ToolbarUtils";
 import MapEditorToolBar from "./MapEditorToolBar";
-import { drawHoverGuide, drawInitialVisuals } from "../helpers/EditorDrawingUtils"; 
+import { drawGuideDots, drawHoverGuide, drawInitialVisuals, drawViewportGrid, drawViewportSolid } from "../helpers/EditorDrawingUtils"; 
+//TODO: Some bugs with stamp selection and panning combined.
 
 //Set up as class in order to access React.createRef
 const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, setCurrStamp, tileSize, setStampSelected}) => {
@@ -145,29 +146,26 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         //Initializing viewport
         viewportRef.current = document.getElementById("viewport");
 
-        //Sizing canvases
-        const width = dimensions[0] * tileSize;
-        const height = dimensions[1] * tileSize;
-
-        resizeCanvas(lineCanvasRef.current, width, height);
-        resizeCanvas(stampCanvasRef.current, width, height);
-        resizeCanvas(gridCanvasRef.current, width, height);
-        resizeCanvas(borderCanvasRef.current, width, height);
-        resizeCanvas(overlayCanvasRef.current, width, height);
-        resizeCanvas(solidCanvasRef.current, width, height);
-        resizeCanvas(dotCanvasRef.current, width, height);
+        //Sizes every canvas to fit the viewport
+        resizeCanvas(lineCanvasRef.current, viewportRef.current.clientWidth, viewportRef.current.clientHeight);
+        resizeCanvas(stampCanvasRef.current, viewportRef.current.clientWidth, viewportRef.current.clientHeight);
+        resizeCanvas(gridCanvasRef.current, viewportRef.current.clientWidth, viewportRef.current.clientHeight);
+        resizeCanvas(borderCanvasRef.current, viewportRef.current.clientWidth, viewportRef.current.clientHeight);
+        resizeCanvas(overlayCanvasRef.current, viewportRef.current.clientWidth, viewportRef.current.clientHeight);
+        resizeCanvas(solidCanvasRef.current, viewportRef.current.clientWidth, viewportRef.current.clientHeight);
+        resizeCanvas(dotCanvasRef.current, viewportRef.current.clientWidth, viewportRef.current.clientHeight);
 
 
        //Listeners are made as class methods so they can be removed before being applied
        //This prevents the confusing and breaking behavior of listeners getting duplicated on a rerender.
-       overlayCanvasRef.current.removeEventListener('pointerdown', onPointerDown);
-       overlayCanvasRef.current.addEventListener('pointerdown', onPointerDown);
+       viewportRef.current.removeEventListener('pointerdown', onPointerDown);
+       viewportRef.current.addEventListener('pointerdown', onPointerDown);
 
-       overlayCanvasRef.current.removeEventListener('pointermove', onPointerMove);
-       overlayCanvasRef.current.addEventListener('pointermove', onPointerMove);
+       viewportRef.current.removeEventListener('pointermove', onPointerMove);
+       viewportRef.current.addEventListener('pointermove', onPointerMove);
 
-       overlayCanvasRef.current.removeEventListener('pointerup', onPointerUp);
-       overlayCanvasRef.current.addEventListener('pointerup', onPointerUp);
+       viewportRef.current.removeEventListener('pointerup', onPointerUp);
+       viewportRef.current.addEventListener('pointerup', onPointerUp);
 
        viewportRef.current.removeEventListener('pointerleave', onPointerLeave);
        viewportRef.current.addEventListener('pointerleave', onPointerLeave);
@@ -179,7 +177,7 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
        viewportRef.current.addEventListener('wheel', onPointerWheel, {passive: false});
 
        //Draws all the visual guides
-       drawInitialVisuals(editorContextRef);
+       drawInitialVisuals(editorContextRef, tileSize);
 
         //Loads in the initial stamp image
         loadStamp(currStamp)
@@ -220,6 +218,7 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         {
             viewportRef.current.style.cursor = "default";
         }
+        
     }, [paintMode])
 
     /**
@@ -266,7 +265,7 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
 
         event.preventDefault();
 
-        //Makes right clicks cancel the current action and allows for panning with middle mouse
+        //Makes right clicks cancel the current action
         if (event.button === 2)
         {
             //Snaps the interaction state back to selection if in use
@@ -295,12 +294,15 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
             
             return;
         }
+
+        //Middle mouse allows panning
         else if (event.button === 1 && interactionStateRef.current.mode !== "panning")
         {
             interactionStateRef.current.middlePan = true;
             interactionStateRef.current.mode = "panning";
         }
 
+        //Gets the position of the pointer
         const pointer = getPointerData(event, viewportRef.current, viewportStateRef.current);
 
         //Break out to handle panning
@@ -352,29 +354,34 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
 
         //Renders a guide dot to show user where their brush will snap to, drawing or not.
         const pointer = getPointerData(event, viewportRef.current, viewportStateRef.current);
-
         const guidePoint = nearestGuidePoint(pointer.world.x, pointer.world.y, tileSize, snapDistanceRef.current);
 
-        //Clears the canvas of previous guide dot and preview if not selecting objects
-        /*
-            TODO: This is a massively inefficient hold over from the early days of this project. Each tool needs to have specific guide learing clearing functionality,
-            because this means clearing millions upon millions of pixels every time the cursor twitches on large maps. This would best be done by tracking the previous overlay's
-            bounding box, clearing on a new move, then updating tracked info. Don't forget guide dots, noted elsewhere.
-            -Panning: no clearing needed X
-            -Rectangle: Box
-            -Circle: Box
-            -Polygon: Box
-            -Stamp: Box
-        */
+        const overlayContext = overlayContextRef.current;
+        const { zoom, cameraX, cameraY } = viewportStateRef.current;
+
+        //Clears all overlays if not panning or in selection mode, so new ones can be rendered.
         if (interactionStateRef.current.mode !== "selection" && interactionStateRef.current.mode !== "selected" && interactionStateRef.current.mode !== "panning")
         {
-            overlayContextRef.current.clearRect(0, 0, overlayContextRef.current.canvas.width, overlayContextRef.current.canvas.height);
+            // Clear in screen coordinates.
+            overlayContext.setTransform(1, 0, 0, 1, 0, 0);
+            overlayContext.clearRect(
+                0,
+                0,
+                overlayContext.canvas.width,
+                overlayContext.canvas.height
+            );
         }
 
-        //TODO: Guide dot clearing logic
+        // Draw world-space elements in camera-transformed coordinates.
+        overlayContext.setTransform(
+            zoom, 0,
+            0, zoom,
+            cameraX, cameraY
+        );
 
         overlayContextRef.current.save();
 
+        //Function selector
         switch (interactionStateRef.current.tool)
         {
             case "line":
@@ -403,19 +410,26 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
 
         overlayContextRef.current.restore();
 
-        //Draws active guide dot if not panning or selecting, handles panning  otherwise.
+        //Draws active guide dot if not panning or selecting, handles panning otherwise.
         if (interactionStateRef.current.mode !== "panning" && interactionStateRef.current.mode !== "selected" && interactionStateRef.current.mode !== "selection")
         {
             drawHoverGuide(overlayContextRef, guidePoint, interactionStateRef.current.deletion, guideHoverRadiusRef);
         }
+
+        //This block calls all of the helpers that rerender the viewport's contents to reflect movement
         else
         {
+            //TODO: Life happened for a month or two while I was working on this part and now I have no idea why this is marked temp...
             if (interactionStateRef.current.grabbing)
             {
                 panPointerMove(editorContextRef, pointer);
+                drawViewportGrid(editorContextRef, tileSize); //TODO:TEMP
+                drawViewportSolid(editorContextRef); //TODO: TEMP
+                rebuildLineCanvas(editorContextRef.current); //TODO: TEMP
+                rebuildStampCanvas(editorContextRef.current);
+                drawGuideDots(editorContextRef);
             }
         }
-
     }
 
     /**
@@ -475,6 +489,11 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         event.preventDefault();
 
         zoomPointerWheel(editorContextRef, event);
+        drawViewportGrid(editorContextRef, tileSize); //TODO:TEMP
+        drawViewportSolid(editorContextRef); //TODO: TEMP
+        rebuildLineCanvas(editorContextRef.current); //TODO: TEMP
+        rebuildStampCanvas(editorContextRef.current);
+        drawGuideDots(editorContextRef);
     };
 
     /**
@@ -495,21 +514,23 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         <div>
             {editorContextReady && <MapEditorToolBar editorContextRef={editorContextRef}></MapEditorToolBar>}
             <div id="viewport" className="map-viewport">
+                <canvas ref={stampCanvasRef} className="stamp-canvas"></canvas>
+                <canvas ref={lineCanvasRef} className="line-canvas"></canvas>
+                <canvas ref={overlayCanvasRef} className="overlay-canvas"></canvas>
+                <canvas ref={dotCanvasRef} className="dot-canvas"></canvas>
+                <canvas ref={borderCanvasRef} className="border-canvas"></canvas>
+                <canvas ref={solidCanvasRef} className="solid-canvas"></canvas> 
+                <canvas ref={gridCanvasRef} className="grid-canvas"></canvas> 
                 <div ref={canvasStageRef} className="canvas-stage">
                     <div style={{position: " ", width: dimensions[0] * tileSize, height: dimensions[1] * tileSize}}>
-                        <canvas ref={stampCanvasRef} className="stamp-canvas"></canvas>
-                        <canvas ref={lineCanvasRef} className="line-canvas"></canvas>
-                        <canvas ref={overlayCanvasRef} className="overlay-canvas"></canvas>
-                        <canvas ref={borderCanvasRef} className="border-canvas"></canvas>
-                        <canvas ref={dotCanvasRef} className="dot-canvas"></canvas>
-                        <canvas ref={solidCanvasRef} className="solid-canvas"></canvas>
-                        <canvas ref={gridCanvasRef} className="grid-canvas"></canvas>   
+                        
                     </div>
                 </div>
+                
             </div>
-            {/*<div>
+            <div>
                 <button onClick={logger}>test</button>
-            </div>*/}
+            </div>
         </div>
     );
 }

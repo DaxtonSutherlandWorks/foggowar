@@ -8,6 +8,7 @@ import { findLineAtGuidePoint } from "./BrushUtils";
 export function linePointerDown(editorContextRef, guidePoint)
 {
     const { interactionStateRef, mapStateRef, commandManagerRef, startCoordsRef, overlayCanvasRef, overlayContextRef} = editorContextRef.current;
+    
     //Line deletion
     if (interactionStateRef.current.deletion)
     {
@@ -77,6 +78,7 @@ export function linePointerDown(editorContextRef, guidePoint)
 export function linePointerMove(editorContextRef, pointer, brushSizeRef, brushColorRef, guidePoint)
 {
     const { interactionStateRef, overlayContextRef, startCoordsRef} = editorContextRef.current;
+    
     //Ignore movements unless painting
     if (interactionStateRef.current.mode !== "painting")
     {

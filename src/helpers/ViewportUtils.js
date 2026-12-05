@@ -44,6 +44,16 @@ export function screenToWorld(screenX, screenY, viewportState)
 }
 
 /**
+ * Convert world coordinates to screen coordinates
+ */
+export function worldToScreen(worldX, worldY, viewportState) {
+    return {
+        x: worldX * viewportState.zoom + viewportState.cameraX,
+        y: worldY * viewportState.zoom + viewportState.cameraY
+    };
+}
+
+/**
  * Clamps camera positioning to avoid out of bounds displays.
  */
 export function clampCamera(viewportState, viewportWidth, viewportHeight, worldWidth, worldHeight)
@@ -82,4 +92,19 @@ export function getPointerData(event, viewport, viewportState)
     const world = screenToWorld(event.clientX - rect.left, event.clientY - rect.top, viewportState);
 
     return {world, screen};
+}
+
+/**
+ * Calculates the visible world-space rectangle.
+ */
+export function getVisibleWorldBounds(viewportState, viewportWidth, viewportHeight)
+{
+    const { cameraX, cameraY, zoom } = viewportState;
+
+    return {
+        left: -cameraX / zoom,
+        top: -cameraY / zoom,
+        right: (viewportWidth - cameraX) / zoom,
+        bottom: (viewportHeight - cameraY) / zoom
+    };
 }

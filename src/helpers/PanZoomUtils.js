@@ -38,9 +38,6 @@ export function panPointerMove(editorContextRef, pointer)
     viewportStateRef.current.cameraX = panningStartCameraXRef.current + panDistanceX;
     viewportStateRef.current.cameraY = panningStartCameraYRef.current + panDistanceY;
 
-    //Takes the current pan coords and forces them to reenter the map if they had gotten out of bounds
-    clampCamera(viewportStateRef.current, viewportRef.current.clientWidth, viewportRef.current.clientHeight, gridCanvasRef.current.width, gridCanvasRef.current.height);
-
     //Updates visuals
     applyViewportTransform(viewportStateRef.current, canvasStageRef.current);
 }
@@ -84,20 +81,11 @@ export function zoomPointerWheel(editorContextRef, event)
 
     const oldZoom = viewportStateRef.current.zoom;
 
-    // Calculate the minimum zoom required to fill the viewport
-    const minZoomX = viewportRef.current.clientWidth / gridCanvasRef.current.width;
-    const minZoomY = viewportRef.current.clientHeight / gridCanvasRef.current.height;
-
-    const minZoom = Math.max(minZoomX, minZoomY);
-
-    // Calculate the new zoom level
+    // Calculate the requested zoom level
     let newZoom = oldZoom * zoomFactor;
 
-    // Clamp zoom between the calculated minimum and configured maximum
-    newZoom = Math.max(
-        minZoom,
-        Math.min(viewportStateRef.current.maxZoom, newZoom)
-    );
+    // Clamp zoom between the configured limits
+    newZoom = Math.max(viewportStateRef.current.minZoom, Math.min(viewportStateRef.current.maxZoom, newZoom));
 
     const pointer = getPointerData(event, viewportRef.current, viewportStateRef.current);
 
@@ -109,8 +97,6 @@ export function zoomPointerWheel(editorContextRef, event)
     //Panning
     viewportStateRef.current.cameraX = pointer.screen.x - (pointer.world.x * newZoom);
     viewportStateRef.current.cameraY = pointer.screen.y - (pointer.world.y * newZoom);
-
-    clampCamera(viewportStateRef.current, viewportRef.current.clientWidth, viewportRef.current.clientHeight, gridCanvasRef.current.width, gridCanvasRef.current.height);
 
     applyViewportTransform(viewportStateRef.current, canvasStageRef.current);
 }

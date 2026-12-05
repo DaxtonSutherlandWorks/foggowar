@@ -1,4 +1,5 @@
-import { rebuildLineCanvas, rebuildSolidCanvas, rebuildStampCanvas } from "./BrushUtils";
+import { createBoundingBox, drawEdgeDots, drawLines, drawSolidGeometry, drawStamps, loadStampImg, rebuildLineCanvas, rebuildSolidCanvas, rebuildSolidViewArea, rebuildStampCanvas, recomputeBorders } from "./BrushUtils";
+import { drawGridLines } from "./EditorDrawingUtils";
 
 /**
  * Handles a call to undo
@@ -76,49 +77,139 @@ export function toolbarImport(event, editorContextRef, mapStateRef)
 }
 
 /**
- * Exports the entire map as a PNG
- * 
- * TODO: Make the output of this a little more stylish and nice looking.
+ * Handles exporting the area containing drawing plus a little padding to a png download.
  */
-export function toolbarPNGExport(document, editorContextRef)
+export async function toolbarPNGExport(document, editorContextRef)
 {
-    const {gridCanvasRef, solidCanvasRef, borderCanvasRef, lineCanvasRef, stampCanvasRef } = editorContextRef.current;
+    const mapState = editorContextRef.current.mapStateRef.current;
+    const { shapes, lines, stamps } = mapState;
+    const tileSize = 70;
 
-    const exportLayers = [
-        gridCanvasRef,
-        solidCanvasRef,
-        borderCanvasRef,
-        lineCanvasRef,
-        stampCanvasRef
-    ]
+    // Calculate bounds of all exportable map content.
+    const mapBounds = calculateMapBounds(mapState);
 
-    //Create an offscreen canvas to transpose all layers to.
-    const exportCanvas = document.createElement("canvas");
-    const exportCtx = exportCanvas.getContext("2d");
-
-    //Initializing width
-    exportCanvas.width = solidCanvasRef.current.width;
-    exportCanvas.height = solidCanvasRef.current.height;
-
-    //Transpose all layers in the coorect order
-    for (let layer of exportLayers)
+    // Nothing's been drawn, abort
+    if (mapBounds === null)
     {
-        exportCtx.drawImage(layer.current, 0, 0);
+        return;
     }
 
-    //Convert to PNG
-    exportCanvas.toBlob((blob) => {
+    // Calculating what area we need to capture
+    const exportBounds = calculateExportBounds(mapBounds, tileSize);
+    const exportWidth = Math.ceil(exportBounds.right - exportBounds.left);
+    const exportHeight = Math.ceil(exportBounds.bottom - exportBounds.top);
 
-        //Safety check
-        if (!blob) {
+    // World coordinates -> export-canvas coordinates.
+    const applyExportTransform = (context) =>
+    {
+        context.setTransform(
+            1, 0, 0, 1,
+            -exportBounds.left,
+            -exportBounds.top
+        );
+    };
+
+    // Here, we create a few canvases. exportCanvas is the canvas we will eventually export as a PNG. solidCanvas and gridCanvas will be overlayed onto exportCanvas before exporting.
+    // This is done to prevent overwriting certain canvas elements.
+
+    // Create the final export canvas.
+    const exportCanvas = document.createElement("canvas");
+    exportCanvas.width = exportWidth;
+    exportCanvas.height = exportHeight;
+
+    const exportCtx = exportCanvas.getContext("2d");
+
+    // Create a separate solid-area mask canvas.
+    const solidCanvas = document.createElement("canvas");
+    solidCanvas.width = exportWidth;
+    solidCanvas.height = exportHeight;
+
+    const solidCtx = solidCanvas.getContext("2d");
+
+    // Create a separate grid overlay canvas.
+    const gridCanvas = document.createElement("canvas");
+    gridCanvas.width = exportWidth;
+    gridCanvas.height = exportHeight;
+
+    const gridCtx = gridCanvas.getContext("2d");
+
+    // Load stamp images before drawing.
+    await Promise.all(
+        stamps.map(stamp => loadStampImg(stamp.imagePath))
+    );
+
+    // Prepare the solid canvas
+    solidCtx.fillStyle = "#fdf8f0ff";
+    solidCtx.fillRect(0, 0, exportWidth, exportHeight);
+
+    applyExportTransform(solidCtx);
+    drawSolidGeometry(solidCtx, shapes);
+
+    // Detect borders from the mask before adding any grid.
+    const solidImage = solidCtx.getImageData(
+        0, 0, exportWidth, exportHeight
+    );
+
+    const edges = recomputeBorders(solidImage);
+
+    // Prepare the grid canvas
+    applyExportTransform(gridCtx);
+
+    const gridBounds = {
+        left: exportBounds.left,
+        top: exportBounds.top,
+        right: exportBounds.right,
+        bottom: exportBounds.bottom
+    };
+
+    // Fill the region that will eventually have the solid canvas overlayed.
+    gridCtx.fillStyle = "#ffebcd";
+    gridCtx.fillRect(
+        gridBounds.left,
+        gridBounds.top,
+        gridBounds.right - gridBounds.left,
+        gridBounds.bottom - gridBounds.top
+    );
+
+    // Draw the shared world-aligned grid.
+    drawGridLines(gridCtx, gridBounds, tileSize, 1);
+
+    // Erase the overlay wherever the solid mask is opaque.
+    // This leaves the fill and grid visible only in cleared areas.
+    gridCtx.save();
+    gridCtx.setTransform(1, 0, 0, 1, 0, 0);
+    gridCtx.globalCompositeOperation = "destination-out";
+    gridCtx.drawImage(solidCanvas, 0, 0);
+    gridCtx.restore();
+
+    // Combine the canvases
+    // Draw the normal background in canvas coordinates.
+    exportCtx.fillStyle = "#fdf8f0ff";
+    exportCtx.fillRect(0, 0, exportWidth, exportHeight);
+
+    // Add the masked grid overlay.
+    exportCtx.drawImage(gridCanvas, 0, 0);
+
+    // Draw borders in canvas coordinates.
+    drawEdgeDots(exportCtx, edges, 3);
+
+    // Return to world coordinates for map geometry.
+    applyExportTransform(exportCtx);
+
+    // Add lines and stamps
+    drawLines(lines, exportCtx);
+    drawStamps(stamps, exportCtx);
+
+    // Export and download the final composite map
+    exportCanvas.toBlob((blob) =>
+    {
+        if (!blob)
+        {
             console.error("PNG export failed.");
             return;
         }
 
-        //Create temporary object URL
         const url = URL.createObjectURL(blob);
-
-        //Create download link
         const link = document.createElement("a");
 
         link.href = url;
@@ -128,10 +219,121 @@ export function toolbarPNGExport(document, editorContextRef)
         link.click();
         document.body.removeChild(link);
 
-        //Clean up memory
-        URL.revokeObjectURL(url);
+        // Revoke after the download has had a chance to start.
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     }, "image/png");
+}
+
+/**
+ * Calculates the dimensions of the map based off of every item in the mapState
+ */
+export function calculateMapBounds(mapState)
+{
+    const lines = mapState.lines;
+    const shapes = mapState.shapes;
+    const stamps = mapState.stamps;
+
+    let left = Infinity;
+    let top = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+
+    function includeBounds(x1, y1, x2, y2)
+    {
+        left = Math.min(left, x1);
+        top = Math.min(top, y1);
+        right = Math.max(right, x2);
+        bottom = Math.max(bottom, y2);
+    }
+
+    // Calculate each object's bounds and update the map's bounds as needed.
+    for (let line of lines)
+    {
+        line.type = "line"
+        let lineBox = createBoundingBox(line);
+
+        includeBounds(
+            lineBox.x,
+            lineBox.y,
+            lineBox.x + lineBox.width,
+            lineBox.y + lineBox.height
+        );
+    }
+
+    for (const shape of shapes)
+    {
+        switch (shape.type)
+        {
+            case "rectangle":
+                
+                includeBounds(
+                    shape.x,
+                    shape.y,
+                    shape.x + shape.width,
+                    shape.y + shape.height
+                );
+                
+                break;
+
+            case "circle":
+
+                let circBox = createBoundingBox(shape);
+
+                includeBounds(
+                    circBox.x,
+                    circBox.y,
+                    circBox.x + circBox.width,
+                    circBox.y + circBox.height
+                );
+
+                break;
+
+            case "polygon":
+
+                let polyBox = createBoundingBox(shape);
+
+                includeBounds(
+                    polyBox.x,
+                    polyBox.y,
+                    polyBox.x + polyBox.width,
+                    polyBox.y + polyBox.height
+                );
+
+                break;
+        }
+    }
+
+    for (const stamp of stamps)
+    {
+        includeBounds(
+            stamp.x,
+            stamp.y,
+            stamp.x + stamp.width,
+            stamp.y + stamp.height
+        );
+    }
+
+    if (left === Infinity)
+    {
+        return null; // No exportable objects
+    }
+
+    return { left, top, right, bottom };
+}
+
+/**
+ * Expands map bounds by one tile on each side,
+ * then aligns the result to the world grid.
+ */
+export function calculateExportBounds(bounds, tileSize)
+{
+    return {
+        left: Math.floor((bounds.left - tileSize) / tileSize) * tileSize,
+        top: Math.floor((bounds.top - tileSize) / tileSize) * tileSize,
+        right: Math.ceil((bounds.right + tileSize) / tileSize) * tileSize,
+        bottom: Math.ceil((bounds.bottom + tileSize) / tileSize) * tileSize
+    };
 }
 
 /**

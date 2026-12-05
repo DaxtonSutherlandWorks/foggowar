@@ -6,6 +6,9 @@
  * **************************************************************************/
 
 import { stampsIntersect } from "./StampUtils";
+import { getVisibleWorldBounds } from "./ViewportUtils";
+
+const stampImageCache = new Map();
 
 /**
  * Creates a bounding box for a given shape object
@@ -17,6 +20,18 @@ export const createBoundingBox = (shape) =>
 
     switch (shape.type)
     {
+        case "line":
+            
+            box =
+            {
+                x: Math.min(shape.x1, shape.x2) - padding,
+                y: Math.min(shape.y1, shape.y2) - padding,
+                width: Math.abs(shape.x2 - shape.x1) + padding * 2,
+                height: Math.abs(shape.y2 - shape.y1) + padding * 2,
+                padding
+            }
+            break;
+
         case "rectangle":
 
             box =
@@ -33,8 +48,8 @@ export const createBoundingBox = (shape) =>
             
             box =
             {
-                x: Math.floor(Math.max(shape.x - shape.r - padding, 0)),
-                y: Math.floor(Math.max(shape.y - shape.r - padding, 0)),
+                x: Math.floor(shape.x - shape.r - padding),
+                y: Math.floor(shape.y - shape.r - padding),
                 width: Math.ceil((shape.r + padding) * 2),
                 height: Math.ceil((shape.r + padding) * 2),
                 padding
@@ -68,7 +83,6 @@ export const createBoundingBox = (shape) =>
 
 
         default:
-            console.log("OOPS")
             break;
     }
 
@@ -240,10 +254,8 @@ export const pointToSegmentDistance = (px, py, x1, y1, x2, y2) =>
  * Scans the solid canvas image and returns all border edge pixels.
  * Border pixels are solid pixels that touch at least one clear neighbor.
  */
-export const recomputeBorders = (editorContextRef, image, box) => 
+export const recomputeBorders = (image) => 
 {
-    //Clears old borders
-    editorContextRef.borderContextRef.current.clearRect(box.x, box.y, box.width, box.height);
 
     const { data, width: w, height: h } = image;
     const edges = [];
@@ -272,7 +284,7 @@ export const recomputeBorders = (editorContextRef, image, box) =>
 
             if (touchesClear)
             {
-                edges.push({ x: (x + box.x - box.padding), y: (y + box.y - box.padding) });
+                edges.push({ x, y });
             }
         }
     }
@@ -389,10 +401,10 @@ export const clearRectangle = (solidContext, shape) =>
 /**
  * Updates the line canvas, drawing the newest line or all lines if needed.
  */
-export const updateLines = (editorContextRef, fullRedraw) =>
+export const updateLines = (editorContext, fullRedraw) =>
 {
-    const canvasLines = editorContextRef.mapStateRef.current.lines;
-    const lineContext = editorContextRef.lineContextRef.current;
+    const canvasLines = editorContext.mapStateRef.current.lines;
+    const lineContext = editorContext.lineContextRef.current;
 
     lineContext.save();
 
@@ -406,7 +418,7 @@ export const updateLines = (editorContextRef, fullRedraw) =>
 
     else
     {
-        rebuildLineCanvas(editorContextRef);
+        rebuildLineCanvas(editorContext);
     } 
 
     lineContext.restore();
@@ -437,6 +449,8 @@ export const updateStamps = (editorContext, fullRedraw) =>
 
 /**
  * Rerenders the solid canvas from scratch by iterating through the list of shapes.
+ * 
+ * TODO: Old architecture, retire
  */
 export const rebuildSolidCanvas = (editorContext) =>
 {
@@ -454,17 +468,90 @@ export const rebuildSolidCanvas = (editorContext) =>
 
     for (const shape of shapes)
     {
-        drawShape(editorContext, shape);
+        drawShape(solidContext, shape);
     }
 
     const imageData = solidContext.getImageData(0, 0, canvasWidth, canvasHeight);
 
     const canvasBox = {x: 0, y: 0, width: canvasWidth, height: canvasHeight, padding: 0};
 
-    const edges = recomputeBorders(editorContext, imageData, canvasBox);
+    //Clears old borders
+    borderContext.clearRect(0, 0, canvasWidth, canvasHeight);
+
+    const edges = recomputeBorders(imageData);
 
     drawEdgeDots(borderContext, edges, 3);
 
+}
+
+/**
+ * This completley resets the portion of the solid canvas visable in the viewport, then draws each shape that intersects with it along with their borders.
+ */
+export const rebuildSolidViewArea = (editorContext) =>
+{
+    const solidContext = editorContext.solidContextRef.current;
+    const borderContext = editorContext.borderContextRef.current;
+    const shapes = editorContext.mapStateRef.current.shapes;
+    const canvasWidth = editorContext.solidCanvasRef.current.width;
+    const canvasHeight = editorContext.solidCanvasRef.current.height;
+    const { viewportStateRef, viewportRef } = editorContext;
+    const viewportWidth = viewportRef.current.clientWidth;
+    const viewportHeight = viewportRef.current.clientHeight;
+
+    //Undoes zoom and pan to draw background
+    solidContext.setTransform(1, 0, 0, 1, 0, 0);
+
+    //Rebuilds solid background
+    solidContext.fillStyle = "#fdf8f0ff";
+    solidContext.fillRect(0, 0, canvasWidth, canvasHeight);
+
+    //Accounts for current zoom and pan
+    const { zoom, cameraX, cameraY } = viewportStateRef.current;
+    solidContext.setTransform(zoom, 0, 0, zoom, cameraX, cameraY);
+
+    //Gets a list of all shapes that intersect with the viewport
+    const visibleShapes = shapes.filter(shape =>
+        isShapeInViewport(
+            shape,
+            viewportStateRef.current,
+            viewportWidth,
+            viewportHeight
+        )
+    );
+
+    //Clears out the background to represent shapes
+    drawSolidGeometry(solidContext, visibleShapes);
+
+    //Clears old borders
+    borderContext.clearRect(0, 0, viewportWidth, viewportHeight);
+    
+    //Captures the canvas' image data
+    const imageData = solidContext.getImageData(0, 0, canvasWidth, canvasHeight);
+
+    //Uses image data to calculate where borders should go
+    const edges = recomputeBorders(imageData);
+
+    //Draws the borders
+    drawEdgeDots(borderContext, edges, 3);
+}
+
+/**
+ * Checks if a shape intersects the viewport
+ */
+export function isShapeInViewport(shape, viewportState, viewportWidth, viewportHeight)
+{
+    const box = createBoundingBox(shape);
+
+    // Calculate viewport bounds in world coordinates.
+    const bounds = getVisibleWorldBounds(viewportState, viewportWidth, viewportHeight);
+
+    // Return true if the bounding box overlaps with the viewport.
+    return (
+        box.x < bounds.right &&
+        box.width + box.x > bounds.left &&
+        box.y < bounds.bottom &&
+        box.height + box.y > bounds.top
+    );
 }
 
 /**
@@ -476,7 +563,7 @@ export const drawShapeBorders = (editorContext, shape) =>
 
     const imageData = editorContext.solidContext.current.getImageData(box.x, box.y, box.width, box.height);
 
-    const edges = recomputeBorders(editorContext, imageData, box);
+    const edges = recomputeBorders(imageData);
 
     drawEdgeDots(editorContext.borderContext.current, edges, 3);
 }
@@ -490,11 +577,11 @@ export const rebuildShapeArea = (editorContext, shape) =>
     const borderContext = editorContext.borderContextRef.current;
     const box = createBoundingBox(shape);
 
-    drawShape(editorContext, shape);
+    drawShape(solidContext, shape);
 
     const imageData = solidContext.getImageData(box.x, box.y, box.width, box.height);
 
-    const edges = recomputeBorders(editorContext, imageData, box);
+    const edges = recomputeBorders(imageData);
 
     drawEdgeDots(borderContext, edges, 3);
 }
@@ -502,10 +589,8 @@ export const rebuildShapeArea = (editorContext, shape) =>
 /**
  * Draws a shape
  */
-export const drawShape = (editorContext, shape) =>
+export const drawShape = (solidContext, shape) =>
 {
-    const solidContext = editorContext.solidContextRef.current;
-
     switch (shape.type)
     {
         case "rectangle":
@@ -526,32 +611,64 @@ export const drawShape = (editorContext, shape) =>
 }
 
 /**
+ * Applies all map shape operations to a supplied context.
+ */
+export const drawSolidGeometry = (solidContext, shapes) =>
+{
+    for (const shape of shapes)
+    {
+        drawShape(solidContext, shape);
+    }
+};
+
+/**
  * Clears and rebuilds the line canvas
  */
 export const rebuildLineCanvas = (editorContext) =>
 {
-    const lineContext = editorContext.lineContextRef.current;
-    const lines = editorContext.mapStateRef.current.lines;
-    const canvasWidth = editorContext.solidCanvasRef.current.width;
-    const canvasHeight = editorContext.solidCanvasRef.current.height;
+    const { lineCanvasRef, lineContextRef, mapStateRef, viewportStateRef, viewportRef } = editorContext;
 
-    lineContext.clearRect(0, 0, canvasWidth, canvasHeight);
+    const canvas = lineCanvasRef.current;
+    const context = lineContextRef.current;
 
-    drawLines(lines, lineContext);
+    const viewportWidth = viewportRef.current.clientWidth;
+    const viewportHeight = viewportRef.current.clientHeight;
+
+    // Reset to screen coordinates and clear the viewport.
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Apply the camera transform.
+    const { zoom, cameraX, cameraY } = viewportStateRef.current;
+    context.setTransform(zoom, 0, 0, zoom, cameraX, cameraY);
+
+    const visibleBounds = getVisibleWorldBounds(viewportStateRef.current, viewportWidth, viewportHeight);
+
+    // Draw lines using their world coordinates.
+    drawLines(mapStateRef.current.lines, context, visibleBounds);
 }
 
 /**
- * Draws all the lines of a given list
+ * Draws lines onto a supplied canvas context.
+ *
+ * If bounds are provided, only lines overlapping those bounds
+ * are drawn. If omitted, every line is drawn.
  */
-export const drawLines = (lines, lineContext) =>
+export const drawLines = (lines, lineContext, bounds = null) =>
 {
-    lineContext.save()
+    lineContext.save();
 
     lineContext.strokeStyle = "black";
     lineContext.lineWidth = 3;
 
     for (const line of lines)
     {
+        //If bounds are provided, checks if line intersects them and should be drawn
+        if (bounds && !isLineInBounds(line, bounds))
+        {
+            continue;
+        }
+
         lineContext.beginPath();
         lineContext.moveTo(line.x1, line.y1);
         lineContext.lineTo(line.x2, line.y2);
@@ -559,7 +676,42 @@ export const drawLines = (lines, lineContext) =>
     }
 
     lineContext.restore();
-}
+};
+
+
+
+/**
+ * Returns true if a line's bounding box overlaps a world-space rectangle.
+ */
+export const isLineInBounds = (line, bounds) =>
+{
+    const left = Math.min(line.x1, line.x2);
+    const right = Math.max(line.x1, line.x2);
+    const top = Math.min(line.y1, line.y2);
+    const bottom = Math.max(line.y1, line.y2);
+
+    return (
+        left <= bounds.right &&
+        right >= bounds.left &&
+        top <= bounds.bottom &&
+        bottom >= bounds.top
+    );
+};
+
+/**
+ * Returns true if a line overlaps the visible viewport.
+ */
+export const isLineInViewport = (line, viewportState, viewportWidth, viewportHeight) =>
+{
+    const bounds = getVisibleWorldBounds(
+        viewportState,
+        viewportWidth,
+        viewportHeight
+    );
+
+    return isLineInBounds(line, bounds);
+};
+
 
 /**
  * Clears the area of a given stamp, then redraws everything but that stamp within it.
@@ -594,12 +746,37 @@ export const rebuildStampCanvas = (editorContext) =>
 {
     const stampContext = editorContext.stampContextRef.current;
     const stamps = editorContext.mapStateRef.current.stamps;
-    const canvasWidth = editorContext.solidCanvasRef.current.width;
-    const canvasHeight = editorContext.solidCanvasRef.current.height;
+    const { viewportStateRef, viewportRef } = editorContext;
+    const viewportWidth = viewportRef.current.clientWidth;
+    const viewportHeight = viewportRef.current.clientHeight;
 
-    stampContext.clearRect(0, 0, canvasWidth, canvasHeight);
+    stampContext.setTransform(1, 0, 0, 1, 0, 0);
+    stampContext.clearRect(0, 0, viewportWidth, viewportHeight);
 
-    drawStamps(stamps, stampContext);
+    const { zoom, cameraX, cameraY } = viewportStateRef.current;
+    stampContext.setTransform(zoom, 0, 0, zoom, cameraX, cameraY);
+
+    const visibleStamps = stamps.filter(stamp =>
+        isShapeInViewport(
+            {type: "rectangle", x: stamp.x, y: stamp.y, width: stamp.width, height: stamp.height},
+            viewportStateRef.current,
+            viewportWidth,
+            viewportHeight
+        )
+    );
+
+    drawStamps(visibleStamps, stampContext);
+
+    //This will catch if any stamp images were not loaded in time for drawing, and trigger a rerender.
+    for (const stamp of visibleStamps)
+    {
+        const img = createStampImg(stamp.imagePath);
+
+        if (!img.complete)
+        {
+            img.onload = () => rebuildStampCanvas(editorContext);
+        }
+    }
 }
 
 /**
@@ -610,19 +787,61 @@ export const drawStamps = (stamps, stampContext) =>
     for (const stamp of stamps)
     {
         const stampImage = createStampImg(stamp.imagePath);
-        stampContext.drawImage(stampImage, stamp.x, stamp.y, stamp.width, stamp.height);
+
+        if (stampImage.complete && stampImage.naturalWidth > 0)
+        {
+            stampContext.drawImage(
+                stampImage,
+                stamp.x,
+                stamp.y,
+                stamp.width,
+                stamp.height
+            );
+        }
     }
-}
+};
 
 /**
- * Loads a stamp path into an image that can be drawn on a canvas
+ * Retrieves a cached stamp image or creates it.
  */
 export const createStampImg = (path) =>
 {
+    if (stampImageCache.has(path))
+    {
+        return stampImageCache.get(path);
+    }
+
     const img = new Image();
     img.crossOrigin = "anonymous";
-
     img.src = path;
 
+    stampImageCache.set(path, img);
+
     return img;
+};
+
+/**
+ * Resolves when a stamp image is loaded.
+ */
+export const loadStampImg = (path) =>
+{
+    //Initiates the image loading
+    const img = createStampImg(path);
+
+    //Returns if image is ready
+    if (img.complete && img.naturalWidth > 0)
+    {
+        return Promise.resolve(img);
+    }
+
+    //Otherwise, returns this promise
+    return new Promise((resolve, reject) =>
+    {
+        img.addEventListener("load", () => resolve(img), { once: true });
+        img.addEventListener(
+            "error",
+            () => reject(new Error(`Failed to load stamp image: ${path}`)),
+            { once: true }
+        );
+    });
 };
