@@ -1,4 +1,4 @@
-import { rebuildSolidCanvas, rebuildSolidViewArea } from "../helpers/BrushUtils";
+import { rebuildSolidViewArea } from "../helpers/BrushUtils";
 import { addShape, deleteShape } from "../helpers/MapState";
 import { Command } from "./Command";
 
@@ -25,6 +25,6 @@ export class ClearShapeCommand extends Command {
     undo(editorContext) 
     {
         deleteShape(editorContext.mapStateRef.current, this.shape);
-        rebuildSolidCanvas(editorContext);
+        rebuildSolidViewArea(editorContext);
     }
 }

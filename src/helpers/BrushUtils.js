@@ -448,43 +448,6 @@ export const updateStamps = (editorContext, fullRedraw) =>
 }
 
 /**
- * Rerenders the solid canvas from scratch by iterating through the list of shapes.
- * 
- * TODO: Old architecture, retire
- */
-export const rebuildSolidCanvas = (editorContext) =>
-{
-
-    const solidContext = editorContext.solidContextRef.current;
-    const borderContext = editorContext.borderContextRef.current;
-    const shapes = editorContext.mapStateRef.current.shapes;
-    const canvasWidth = editorContext.solidCanvasRef.current.width;
-    const canvasHeight = editorContext.solidCanvasRef.current.height;
-
-    solidContext.clearRect(0, 0, canvasWidth, canvasHeight);
-
-    solidContext.fillStyle = "#fdf8f0ff";
-    solidContext.fillRect(0, 0, canvasWidth, canvasHeight);
-
-    for (const shape of shapes)
-    {
-        drawShape(solidContext, shape);
-    }
-
-    const imageData = solidContext.getImageData(0, 0, canvasWidth, canvasHeight);
-
-    const canvasBox = {x: 0, y: 0, width: canvasWidth, height: canvasHeight, padding: 0};
-
-    //Clears old borders
-    borderContext.clearRect(0, 0, canvasWidth, canvasHeight);
-
-    const edges = recomputeBorders(imageData);
-
-    drawEdgeDots(borderContext, edges, 3);
-
-}
-
-/**
  * This completley resets the portion of the solid canvas visable in the viewport, then draws each shape that intersects with it along with their borders.
  */
 export const rebuildSolidViewArea = (editorContext) =>

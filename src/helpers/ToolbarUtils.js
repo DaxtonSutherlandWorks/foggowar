@@ -341,7 +341,7 @@ export function calculateExportBounds(bounds, tileSize)
  */
 const rebuildFromState = (state, editorContextRef) =>
 {
-    rebuildSolidCanvas(editorContextRef.current);
+    rebuildSolidViewArea(editorContextRef.current);
     rebuildLineCanvas(editorContextRef.current);
     rebuildStampCanvas(editorContextRef.current);
 }
