@@ -14,6 +14,7 @@ import { resizeCanvas } from "../helpers/ToolbarUtils";
 import MapEditorToolBar from "./MapEditorToolBar";
 import { drawGuideDots, drawHoverGuide, drawInitialVisuals, drawViewportGrid, drawViewportSolid } from "../helpers/EditorDrawingUtils"; 
 //TODO: Some bugs with stamp selection and panning combined.
+//TODO: Bug where leaving the viewport or zooming/panning leaves a missmatched overlay until next normal cursor movement within the viewport.
 
 //Set up as class in order to access React.createRef
 const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, setCurrStamp, tileSize, setStampSelected}) => {
@@ -419,15 +420,11 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         //This block calls all of the helpers that rerender the viewport's contents to reflect movement
         else
         {
-            //TODO: Life happened for a month or two while I was working on this part and now I have no idea why this is marked temp...
             if (interactionStateRef.current.grabbing)
             {
                 panPointerMove(editorContextRef, pointer);
-                drawViewportGrid(editorContextRef, tileSize); //TODO:TEMP
-                drawViewportSolid(editorContextRef); //TODO: TEMP
-                rebuildLineCanvas(editorContextRef.current); //TODO: TEMP
-                rebuildStampCanvas(editorContextRef.current);
-                drawGuideDots(editorContextRef);
+
+                viewportMovementRerender();
             }
         }
     }
@@ -489,12 +486,21 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         event.preventDefault();
 
         zoomPointerWheel(editorContextRef, event);
-        drawViewportGrid(editorContextRef, tileSize); //TODO:TEMP
-        drawViewportSolid(editorContextRef); //TODO: TEMP
-        rebuildLineCanvas(editorContextRef.current); //TODO: TEMP
+
+       viewportMovementRerender();
+    };
+
+    /**
+     * Rerenders every portion of the viewport that needs to be redrawn on a camera move
+     */
+    const viewportMovementRerender = () =>
+    {
+        drawViewportGrid(editorContextRef, tileSize);
+        drawViewportSolid(editorContextRef);
+        rebuildLineCanvas(editorContextRef.current);
         rebuildStampCanvas(editorContextRef.current);
         drawGuideDots(editorContextRef);
-    };
+    }
 
     /**
      * Temporary logging helper
