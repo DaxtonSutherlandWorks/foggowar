@@ -50,7 +50,7 @@ export function panPointerUp(editorContextRef, event)
     const { interactionStateRef, viewportRef} = editorContextRef.current;
 
     //Aborts if not actively panning
-    if (interactionStateRef.current.mode !== "panning" || !interactionStateRef.current.grabbing)
+    if (!interactionStateRef.current.grabbing)
     {
         return;
     }
@@ -61,7 +61,6 @@ export function panPointerUp(editorContextRef, event)
     if (event.button === 1 && interactionStateRef.current.middlePan)
     {
         interactionStateRef.current.middlePan = false;
-        interactionStateRef.current.mode = "inactive";
         viewportRef.current.style.cursor = "default";
         return;
     }

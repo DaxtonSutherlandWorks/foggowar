@@ -14,9 +14,9 @@ import { resizeCanvas } from "../helpers/ToolbarUtils";
 import MapEditorToolBar from "./MapEditorToolBar";
 import { drawGuideDots, drawHoverGuide, drawInitialVisuals, drawViewportGrid, drawViewportSolid } from "../helpers/EditorDrawingUtils"; 
 
-//TODO: Some bugs with stamp selection and panning combined. Stamps may be getting missaligned on moving them. Hard to replicate, happens when they are too far left? Suspect a coordinate missmatch... Happens if you draw to far left too.
-//TODO: Middle panning while drawing a polygon breaks drawing
+//TODO: Some bugs with stamp selection and panning combined. Stamps may be getting missaligned on moving them. Hard to replicate, happens when they are too far left? Suspect a coordinate missmatch... Happens if you draw too far left
 //TODO: Squares pop out when exiting stage right
+//TODO: Leaving the viewport while drawing a polygon breaks polygons.
 
 //Set up as class in order to access React.createRef
 const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, setCurrStamp, tileSize, setStampSelected}) => {
@@ -204,6 +204,11 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         
         interactionStateRef.current.tool = paintTool;
 
+        if (interactionStateRef.current.tool === "pan")
+        {
+            viewportRef.current.style.cursor = "grab";
+        }
+
     }, [paintTool]);
 
     /**
@@ -212,15 +217,6 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
     useEffect(() => {
         
         interactionStateRef.current.mode = paintMode;
-
-        if (paintMode === "panning")
-        {
-            viewportRef.current.style.cursor = "grab";
-        }
-        else
-        {
-            viewportRef.current.style.cursor = "default";
-        }
         
     }, [paintMode])
 
@@ -299,17 +295,16 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         }
 
         //Middle mouse allows panning
-        else if (event.button === 1 && interactionStateRef.current.mode !== "panning")
+        else if (event.button === 1)
         {
             interactionStateRef.current.middlePan = true;
-            interactionStateRef.current.mode = "panning";
         }
 
         //Gets the position of the pointer
         const pointer = getPointerData(event, viewportRef.current, viewportStateRef.current);
 
         //Break out to handle panning
-        if (interactionStateRef.current.mode === "panning")
+        if (interactionStateRef.current.middlePan)
         {            
             panPointerDown(editorContextRef, pointer);
             
@@ -343,6 +338,10 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
 
             case "stamp":
                 stampPointerDown(editorContextRef, guidePoint, currStampRef.current, pointer.world, selectedStampRef, setStampSelected, setCurrStamp);
+                break;
+
+            case "pan":
+                panPointerDown(editorContextRef, pointer);
                 break;
             
             default:
@@ -421,7 +420,7 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         overlayContextRef.current.restore();
 
         //Draws active guide dot if not panning or selecting, handles panning otherwise.
-        if (interactionStateRef.current.mode !== "panning" && interactionStateRef.current.mode !== "selected" && interactionStateRef.current.mode !== "selection")
+        if (!interactionStateRef.current.middlePan && interactionStateRef.current.tool !== "pan" && interactionStateRef.current.mode !== "selected" && interactionStateRef.current.mode !== "selection")
         {
             drawHoverGuide(overlayContextRef, guidePoint, interactionStateRef.current.deletion, guideHoverRadiusRef);
         }
@@ -470,7 +469,7 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
         overlayContextRef.current.clearRect(0, 0, overlayContextRef.current.canvas.width, overlayContextRef.current.canvas.height);
 
         //Fixes pointer settings if panning
-        if (interactionStateRef.current.mode === "panning")
+        if (interactionStateRef.current.middlePan || interactionStateRef.current.tool === "pan")
         {
             interactionStateRef.current.grabbing = false;
             viewportRef.current.style.cursor = "grab";
@@ -478,7 +477,6 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
             //Restores default tool functionality if not set to pan
             if (interactionStateRef.current.tool !== "pan")
             {
-                interactionStateRef.current.mode = "inactive";
                 viewportRef.current.style.cursor = "default";
             }
             
