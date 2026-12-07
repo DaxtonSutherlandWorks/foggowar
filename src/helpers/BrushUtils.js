@@ -36,8 +36,8 @@ export const createBoundingBox = (shape) =>
 
             box =
             {
-                x: Math.floor(Math.max(shape.x - padding, 0)), //accounts for deci and negatives
-                y: Math.floor(Math.max(shape.y - padding, 0)),
+                x: Math.floor(shape.x - padding),
+                y: Math.floor(shape.y - padding),
                 width: Math.ceil(shape.width + (padding * 2)),
                 height: Math.ceil(shape.height + (padding * 2)),
                 padding

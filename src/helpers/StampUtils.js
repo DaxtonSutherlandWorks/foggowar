@@ -4,14 +4,19 @@ import { createBoundingBox, rebuildSelectedStampArea, withinBox } from "./BrushU
 import { MoveStampCommand } from "../classes/MoveStampCommand";
 import { ResizeStampCommand } from "../classes/ResizeStampCommand";
 import { StampDatabase } from "../stamps/StampDatabase";
-import { hover } from "@testing-library/user-event/dist/hover";
 
 /**
  * Executes stamp draw/deletion clicks
  */
 export function stampPointerDown(editorContextRef, guidePoint, currStamp, worldPointer, selectedStampRef, setStampSelected, setCurrStamp)
 {
-    const { interactionStateRef, mapStateRef, commandManagerRef, stampContextRef, overlayContextRef} = editorContextRef.current;
+    const { interactionStateRef, mapStateRef, commandManagerRef, overlayContextRef} = editorContextRef.current;
+
+    //Exits when dragging the stamp, allows the pointer up listener to handle that.
+    if (interactionStateRef.current.mode === "moving-stamp")
+    {
+        return;
+    }
 
     //Tries to select a stamp for interaction.
     if (interactionStateRef.current.mode === "selection")

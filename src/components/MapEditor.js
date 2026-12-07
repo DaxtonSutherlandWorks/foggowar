@@ -14,10 +14,6 @@ import { resizeCanvas } from "../helpers/ToolbarUtils";
 import MapEditorToolBar from "./MapEditorToolBar";
 import { drawGuideDots, drawHoverGuide, drawInitialVisuals, drawViewportGrid, drawViewportSolid } from "../helpers/EditorDrawingUtils"; 
 
-//TODO: Some bugs with stamp selection and panning combined. Stamps may be getting missaligned on moving them. Hard to replicate, happens when they are too far left? Suspect a coordinate missmatch... Happens if you draw too far left
-//TODO: Squares pop out when exiting stage right
-//TODO: Leaving the viewport while drawing a polygon breaks polygons.
-
 //Set up as class in order to access React.createRef
 const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, setCurrStamp, tileSize, setStampSelected}) => {
 
