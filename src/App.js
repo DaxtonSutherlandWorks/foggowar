@@ -8,9 +8,8 @@ import { StampDatabase } from './stamps/StampDatabase';
 
 function App() {
 
-  //TODO: Rename currStamp to better represent what it actually is.
   const [paintTool, paintToolSetter] = useState("line");
-  const [currStamp, setCurrStamp] = useState(StampDatabase["tree"]);
+  const [drawStamp, setDrawStamp] = useState(StampDatabase["tree"]);
   const [paintMode, paintModeSetter] = useState("inactive");
   const [deleteMode, setDeleteMode] = useState(false);
   const [dimensions, setDimensions] = useState([100,100]);
@@ -20,8 +19,8 @@ function App() {
     <div className='page-content'>
       <Header></Header>
       <div className='workspace'>
-        <BrushBox paintTool={paintTool} paintToolSetter={paintToolSetter} paintMode={paintMode} paintModeSetter={paintModeSetter} deleteMode={deleteMode} deleteModeSetter={setDeleteMode} currStamp={currStamp} setCurrStamp={setCurrStamp} stampSelected={stampSelected}></BrushBox>
-        <MapEditor dimensions={dimensions} dimensionsSetter={setDimensions} paintTool={paintTool} paintMode={paintMode} setPaintMode={paintModeSetter} deleteMode={deleteMode} currStamp={currStamp} setCurrStamp={setCurrStamp} stampSize={[70,70]} tileSize={70} setStampSelected={setStampSelected}></MapEditor>
+        <BrushBox paintTool={paintTool} paintToolSetter={paintToolSetter} paintMode={paintMode} paintModeSetter={paintModeSetter} deleteMode={deleteMode} deleteModeSetter={setDeleteMode} currStamp={drawStamp} setCurrStamp={setDrawStamp} stampSelected={stampSelected}></BrushBox>
+        <MapEditor dimensions={dimensions} dimensionsSetter={setDimensions} paintTool={paintTool} paintMode={paintMode} setPaintMode={paintModeSetter} deleteMode={deleteMode} currStamp={drawStamp} setCurrStamp={setDrawStamp} stampSize={[70,70]} tileSize={70} setStampSelected={setStampSelected}></MapEditor>
       </div>
       <Footer></Footer>
     </div>
