@@ -16,6 +16,31 @@ const Footer = () => {
             </div>
             <div className="update-card">
                 <div className="update-card-inner">
+                    <h1>V0.1.3 - 12/7/26</h1>
+                    <p>
+                        Update number four is here, and it is one I am very excited for. There's only one feature to this one, however it represents a major architectural change that had ripple effects throughout nearly every other piece of the project.
+                        The limited size canvas is gone for good, and users now have access to a functionally infinite map to draw on! That's the update, no fancy bullet list this time. The rest of this update is just me explaining my thought process on this change. 
+                    </p>
+                    <p>
+                        My limited size canvas was, frankly, a very naive approach to what I wanted to accomplish. I'm not even being hard on myself, the naive approach is a genuine term in software development.
+                        Having never worked with HTML canvases before this project, I didn't really know what they were capable of and this combined with my future vision for this project led me down this restrictive and ineffetiant path.
+                        When I started, I viewed canvases as fixed representations of the bounds of the world but I came to a much better understanding of a canvas' capabilities while research the efficiency problems that my old approach was causing.
+                        Before this update, I had been layering several canvases and making them bigger when the user asked to during a resize. Believe it or not, the whole browser screaming for mercy when I tried to pan the 2-ish gigabyte layered canvas
+                        monster I had created got me thinking about efficiency improvements, and research led me to realize my misconceptions led to an architecture that needed to change.
+                    </p>
+                    <p>
+                        Fortunately, well documented and understood code makes it easy to pivot when these things happen and various user made resources accross the web showing why my specific approach was a bad idea showed me the light.
+                        I think that is perhaps my favorite part of software development: the experience of seeing your approach be polietly eviserated by someone a lot smarter than you, and being glad that it happened because you learned something the hard way,
+                        intemately understand the, expand your view how you can approach something, and make a better product after all is said and done. The canvas system has been rebuilt to use my canvas stack as a viewport onto an infinite, defined world that 
+                        carries on existing no matter where the user is looking. This was the way all along, I am glad to have found and gotten a lot of experience in the proccess.
+                    </p>
+                    <p>Well, that was a lot of words to say that the canvas is infinite now and my architecture is more appropriate to the use case. I recognize that this is not the most professional update log, however this project is meant to be a demonstration of my 
+                        progress as a creator and how I approach projects. I felt it was important to highlight what a learning experience this was, even if it makes me look silly and uninformed. It happens to all of us, I imagine, and I can say for sure that my initial draft of my next project's architecture will reflect this experience .
+                        As always, if you're interested in other things I've made or just getting to know me, please visit one of my personal links above.</p>
+                </div>
+            </div>
+            <div className="update-card">
+                <div className="update-card-inner">
                     <h1>V0.1.2 - 10/9/26</h1>
                     <p>
                         The third update for Foggowar has arrived, and it's a big one! Truthfully, this could have been two version's worth of additons, but I just kept climbing and climbing until I was looking behind me
