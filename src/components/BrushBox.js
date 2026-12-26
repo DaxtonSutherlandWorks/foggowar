@@ -23,7 +23,7 @@ const BrushBox = ({paintTool, paintToolSetter, paintMode, paintModeSetter, delet
     }
 
     const stampGridItems = stamps.map(stamp => 
-        <button id={stamp.id + "-selection-button"} class="stamp-grid-item" onClick={handleStampSelectionClick} disabled={stampSelected} style={{backgroundColor: currStamp.name === stamp.name ? "#9e9ee2" : "#e6e6fa"}}>
+        <button id={stamp.id + "-selection-button"} class="stamp-grid-item" onClick={handleStampSelectionClick} disabled={stampSelected} style={{backgroundColor: currStamp.name === stamp.name ? "#8171D5" : "#E9E5F7"}}>
             <img src={stamp.image} alt="" />
             <span>{stamp.name}</span>
         </button>
@@ -125,23 +125,23 @@ const BrushBox = ({paintTool, paintToolSetter, paintMode, paintModeSetter, delet
             <div className="brush-box">
                 {/* Base Menu */}
                 <div className="brush-grid">
-                    <button id="line-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "line" & paintMode !== "panning" ? "#9e9ee2" : "#e6e6fa"}}>
+                    <button id="line-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "line" & paintMode !== "panning" ? "#8171D5" : "#E9E5F7"}}>
                         <img id="line-icon" src={LineIcon} alt="Line Icon"></img>
                         <span>Line</span>
                     </button>
-                    <button id="square-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "square" & paintMode !== "panning" ? "#9e9ee2" : "#e6e6fa"}}>
+                    <button id="square-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "square" & paintMode !== "panning" ? "#8171D5" : "#E9E5F7"}}>
                         <img id="square-icon" src={SquareIcon} alt="Square Icon"></img>
                         <span>Rectangle</span>
                     </button>
-                    <button id="circle-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "circle" & paintMode !== "panning" ? "#9e9ee2" : "#e6e6fa"}}>
+                    <button id="circle-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "circle" & paintMode !== "panning" ? "#8171D5" : "#E9E5F7"}}>
                         <img id="circle-icon" src={CircleIcon} alt="Circle Icon"></img>
                         <span>Circle</span>
                     </button>
-                    <button id="polygon-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "polygon" & paintMode !== "panning" ? "#9e9ee2" : "#e6e6fa"}}>
+                    <button id="polygon-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "polygon" & paintMode !== "panning" ? "#8171D5" : "#E9E5F7"}}>
                         <img id="polygon-icon" src={PolygonIcon} alt="Polygon Icon"></img>
                         <span>Polygon</span>
                     </button>
-                    <button id="pan-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintMode === "panning" ? "#9e9ee2" : "#e6e6fa"}}>
+                    <button id="pan-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintMode === "panning" ? "#8171D5" : "#E9E5F7"}}>
                         <img id="pan-icon" src={PanIcon} alt="Pan Icon"></img>
                         <span>Pan</span>
                     </button>
@@ -149,8 +149,8 @@ const BrushBox = ({paintTool, paintToolSetter, paintMode, paintModeSetter, delet
                     
                 {/* Draw/Delete Toggles */}
                 <div style={{display: "flex", justifyContent: "center"}}>
-                    <button className="mode-button" id="draw-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: deleteMode ? "#e6e6fa" : "#9e9ee2"}}>Draw</button>
-                    <button className="mode-button" id="delete-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: deleteMode ? "#9e9ee2" : "#e6e6fa"}}>Delete</button>
+                    <button className="mode-button" id="draw-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: deleteMode ? "#E9E5F7" : "#8171D5"}}>Draw</button>
+                    <button className="mode-button" id="delete-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: deleteMode ? "#8171D5" : "#E9E5F7"}}>Delete</button>
                 </div>
 
                 {/* Info Box */}
@@ -171,9 +171,9 @@ const BrushBox = ({paintTool, paintToolSetter, paintMode, paintModeSetter, delet
                         <h3>Stamp Library</h3>
                     </div>
                     <div style={{display: "flex", justifyContent: "center"}}>
-                        <button className="mode-button" id="select-button" disabled={paintMode === "painting"} onClick={handleSelectionChange} style={{backgroundColor: paintMode === "selection" ? "#9e9ee2" : "#e6e6fa"}}>Select Stamp</button>
-                        <button className="mode-button" id="draw-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: !deleteMode && paintMode !== "selection" ? "#9e9ee2" : "#e6e6fa"}}>Add Stamp</button>
-                        <button className="mode-button" id="delete-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: deleteMode && paintMode !== "selection" ? "#9e9ee2" : "#e6e6fa"}}>Delete Stamp</button>
+                        <button className="mode-button" id="select-button" disabled={paintMode === "painting"} onClick={handleSelectionChange} style={{backgroundColor: paintMode === "selection" ? "#8171D5" : "#E9E5F7"}}>Select Stamp</button>
+                        <button className="mode-button" id="draw-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: !deleteMode && paintMode !== "selection" ? "#8171D5" : "#E9E5F7"}}>Add Stamp</button>
+                        <button className="mode-button" id="delete-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: deleteMode && paintMode !== "selection" ? "#8171D5" : "#E9E5F7"}}>Delete Stamp</button>
                     </div>
                     <div class="stamp-overlay-grid">
                         {stampGridItems}

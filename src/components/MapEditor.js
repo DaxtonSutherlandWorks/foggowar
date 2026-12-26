@@ -15,7 +15,7 @@ import MapEditorToolBar from "./MapEditorToolBar";
 import { drawGuideDots, drawHoverGuide, drawInitialVisuals, drawViewportGrid, drawViewportSolid } from "../helpers/EditorDrawingUtils"; 
 
 //Set up as class in order to access React.createRef
-const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, setCurrStamp, tileSize, setStampSelected}) => {
+const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, setCurrStamp, tileSize, setStampSelected, editorContextRef, setEditorContextReady}) => {
 
     //Canvas Refs
     const lineCanvasRef = useRef(null);
@@ -55,7 +55,7 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
     const viewportStateRef = useRef(createInitialViewportState());
 
     //Object refs
-    const editorContextRef = useRef(null);
+    
     const commandManagerRef = useRef(null);
     const mapStateRef = useRef(createInitialMapState(dimensions, tileSize));
 
@@ -69,9 +69,6 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
      * -moving-stamp:a stamp is being dragged to move.
     */
     const interactionStateRef = useRef({mode: "painting", tool: paintMode, deletion: deleteMode, grabbing: false, middlePan: false, activeStampHandle: null});
-    
-    //Flag to keep toolbar from loading before dependancies exist
-    const [editorContextReady, setEditorContextReady] = useState(false);
 
     //Stamp Refs
     const currStampRef = useRef(currStamp);
@@ -527,8 +524,7 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
      * 
      ***********************************************************************/
     return ( 
-        <div>
-            {editorContextReady && <MapEditorToolBar editorContextRef={editorContextRef}></MapEditorToolBar>}
+        <div className="map-editor">
             <div id="viewport" className="map-viewport">
                 <canvas ref={stampCanvasRef} className="stamp-canvas"></canvas>
                 <canvas ref={lineCanvasRef} className="line-canvas"></canvas>
@@ -544,9 +540,9 @@ const MapEditor = ({dimensions, paintTool, paintMode, deleteMode, currStamp, set
                 </div>
                 
             </div>
-            <div>
+            {/*<div>
                 <button onClick={logger}>test</button>
-            </div>
+            </div>*/}
         </div>
     );
 }

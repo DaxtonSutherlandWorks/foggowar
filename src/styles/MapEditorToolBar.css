@@ -1,0 +1,56 @@
+.tool-bar {
+    display: flex;
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+
+    border: none;
+    background: transparent;
+    padding: 0;
+}
+
+.tool-bar p {
+    padding-inline: 5px;
+}
+
+.tool-bar button {
+    flex: 0 0 auto;
+    border: none;
+    background-color: transparent;
+    cursor: pointer;
+}
+
+/* Tooltip bubble */
+.tool-bar button::after {
+    content: attr(data-tooltip);
+    position: absolute;
+
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+
+    padding: 6px 10px;
+    border-radius: 6px;
+
+    background-color: #24243a;
+    color: #f5f1e9;
+
+    font-size: 12px;
+    white-space: nowrap;
+
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease;
+
+    z-index: 100;
+}
+
+/* Show on hover or keyboard focus */
+.tool-bar button:hover::after,
+.tool-bar button:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+}

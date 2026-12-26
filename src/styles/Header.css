@@ -1,0 +1,10 @@
+.header {
+    display: flex;
+    background-color: #8171D5;
+    justify-content: center;
+    margin: none;
+}
+
+.header h1 {
+    font-size: 1.5em;
+}

@@ -1,9 +1,14 @@
-.page-content {
-  padding: 1%;
-  background-color: #f9fffc;
+html, body, #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
 }
 
-.workspace {
-  display: grid;
-  grid-template-columns: 1fr 3fr;
+.page-content {
+  background-color: #F5F1E9;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
 }

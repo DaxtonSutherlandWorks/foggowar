@@ -1,0 +1,86 @@
+VISUAL IDENTITY - COLOR PALETTE
+========================================
+
+PRIMARY COLORS
+----------------------------------------
+
+Arcane Violet
+HEX: #8171D5
+Purpose: Primary brand accent. Used for primary buttons, active navigation, selected tools, and important highlights.
+
+Midnight Ink
+HEX: #25243B
+Purpose: Primary text and dark neutral. Used for headings, icons, navigation, and strong contrast.
+
+Warm Ivory
+HEX: #F5F1E9
+Purpose: Primary UI background. Used for page backgrounds, panels, and neutral surfaces.
+
+
+SECONDARY COLORS
+----------------------------------------
+
+Verdant Teal
+HEX: #8FCBC0
+Purpose: Secondary accent. Used for positive actions, success indicators, sharing states, and secondary highlights.
+
+Rosewood
+HEX: #D98F98
+Purpose: Warm accent. Used for notifications, attention states, and decorative details.
+
+Ember Gold
+HEX: #E8C58B
+Purpose: Special accent. Used sparingly for badges, special features, and fantasy-inspired details.
+
+
+PASTEL COMPANION COLORS
+----------------------------------------
+Primarily used for backgrounds, cards, hover states, and subtle visual differentiation.
+
+Mist Lavender
+HEX: #E9E5F7
+Purpose: Selected item backgrounds, violet-tinted panels, and subtle highlights.
+
+Sage Mist
+HEX: #DCEDE7
+Purpose: Secondary surfaces, teal-tinted panels, and success backgrounds.
+
+Blush
+HEX: #F3E1E3
+Purpose: Notification backgrounds, soft emphasis, and rose-tinted surfaces.
+
+Stone
+HEX: #E9E7E2
+Purpose: Borders, dividers, disabled controls, and neutral surfaces.
+
+White
+HEX: #FFFFFF
+Purpose: Cards, elevated surfaces, and contrast against tinted backgrounds.
+
+
+PROTECTED MAP COLORS
+----------------------------------------
+These colors are established parts of the map editor and must remain unchanged.
+
+Cleared Spaces
+HEX: #ffebcd
+Purpose: Parchment-colored areas representing cleared map space.
+
+Solid Canvas
+HEX: #fdf8f0ff
+Purpose: Underlying solid canvas fill.
+
+Gridlines
+HEX: #7a7a7a
+Purpose: Map gridlines.
+
+
+GENERAL USAGE
+----------------------------------------
+
+- Primary colors establish the platform's identity and provide structure.
+- Secondary colors add personality and distinguish different types of actions or feedback.
+- Pastel companion colors provide softer backgrounds and visual separation without competing for attention.
+- Map colors remain independent of UI styling and preserve the editor's parchment aesthetic.
+
+The UI should remain predominantly neutral and pastel, allowing colorful retro pixel-art maps and assets to stand out.
