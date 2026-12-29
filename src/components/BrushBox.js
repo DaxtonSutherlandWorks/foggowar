@@ -6,28 +6,60 @@ import CircleIcon from "../img/circleIcon.svg"
 import PolygonIcon from "../img/polygonIcon.svg"
 import StampIcon from "../img/stampIcon.svg"
 import PanIcon from "../img/panIcon.svg"
-import { getAllStamps, getStamp } from "../stamps/StampDatabase"
+import { getAllStampsByCategory, getStamp, StampDatabase } from "../stamps/StampDatabase"
 import { useState } from "react"
+
+//TODO: Stamp selection is broken, still using old logic.
 
 const BrushBox = ({paintTool, paintToolSetter, paintMode, paintModeSetter, deleteMode, deleteModeSetter, currStamp, setCurrStamp, stampSelected}) => {
     
     const [activeMenu, setActiveMenu] = useState("brush");
 
     //Sets up HTML elements for stamps.
-    const stamps = getAllStamps();
+    const stamps = getAllStampsByCategory();
 
     const handleStampSelectionClick = (event) => {
         let selection = event.target.closest('button').id.split("-");
+        let category = event.target.closest('div').id;
         
-        setCurrStamp(getStamp(selection[0]));
+        setCurrStamp(StampDatabase[category].stamps[selection[0]]);
     }
 
-    const stampGridItems = stamps.map(stamp => 
-        <button id={stamp.id + "-selection-button"} class="stamp-grid-item" onClick={handleStampSelectionClick} disabled={stampSelected} style={{backgroundColor: currStamp.name === stamp.name ? "#8171D5" : "#E9E5F7"}}>
-            <img src={stamp.image} alt="" />
-            <span>{stamp.name}</span>
-        </button>
-    )
+    
+    const stampCategories = Object.values(StampDatabase).map(category => {
+        const stampGridItems = Object.values(category.stamps).map(stamp =>
+            <button
+                key={stamp.id}
+                id={stamp.id + "-selection-button"}
+                className="stamp-grid-item"
+                onClick={handleStampSelectionClick}
+                disabled={stampSelected}
+                style={{
+                    backgroundColor:
+                        currStamp.name === stamp.name
+                            ? "#8171D5"
+                            : "#E9E5F7"
+                }}
+            >
+                <img src={stamp.image} alt="" />
+                <span>{stamp.name}</span>
+            </button>
+        );
+
+        return (
+            <details
+                key={category.id}
+                className="stamp-category"
+            >
+                <summary>{category.name}</summary>
+
+                <div id={category.id} className="stamp-overlay-grid">
+                    {stampGridItems}
+                </div>
+            </details>
+        );
+    });
+
 
     /**
      * Changes the parent paintMode useState to match user brush selection
@@ -84,7 +116,7 @@ const BrushBox = ({paintTool, paintToolSetter, paintMode, paintModeSetter, delet
         paintToolSetter("line");
         paintModeSetter("inactive");
         
-        setActiveMenu("base");
+        setActiveMenu("brush");
     }
 
     
@@ -109,13 +141,22 @@ const BrushBox = ({paintTool, paintToolSetter, paintMode, paintModeSetter, delet
     return (
         <div className="tool-container">
             
-            {/*Left Sidebar*/}
+            {/* Left Sidebar */}
             <div className="tool-sidebar">
-                <button id="brush-button" onClick={handleOverlayDeactivation}>
+                <button
+                    id="brush-button"
+                    className={activeMenu === "brush" ? "active" : ""}
+                    onClick={handleOverlayDeactivation}
+                >
                     <img src={BrushIcon} alt="" />
                     <span>Brushes</span>
                 </button>
-                <button id="stamp-button" onClick={handleStampOverlayActivation}>
+
+                <button
+                    id="stamp-button"
+                    className={activeMenu === "stamp" ? "active" : ""}
+                    onClick={handleStampOverlayActivation}
+                >
                     <img src={StampIcon} alt="" />
                     <span>Stamps</span>
                 </button>
@@ -125,32 +166,76 @@ const BrushBox = ({paintTool, paintToolSetter, paintMode, paintModeSetter, delet
             <div className="brush-box">
                 {/* Base Menu */}
                 <div className="brush-grid">
-                    <button id="line-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "line" & paintMode !== "panning" ? "#8171D5" : "#E9E5F7"}}>
-                        <img id="line-icon" src={LineIcon} alt="Line Icon"></img>
+                    <button
+                        id="line-button"
+                        className={`icon-button ${paintTool === "line" && paintMode !== "panning" ? "active" : ""}`}
+                        disabled={paintMode === "painting"}
+                        onClick={handleBrushChange}
+                    >
+                        <img src={LineIcon} alt="" />
                         <span>Line</span>
                     </button>
-                    <button id="square-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "square" & paintMode !== "panning" ? "#8171D5" : "#E9E5F7"}}>
-                        <img id="square-icon" src={SquareIcon} alt="Square Icon"></img>
+
+                    <button
+                        id="square-button"
+                        className={`icon-button ${paintTool === "square" && paintMode !== "panning" ? "active" : ""}`}
+                        disabled={paintMode === "painting"}
+                        onClick={handleBrushChange}
+                    >
+                        <img src={SquareIcon} alt="" />
                         <span>Rectangle</span>
                     </button>
-                    <button id="circle-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "circle" & paintMode !== "panning" ? "#8171D5" : "#E9E5F7"}}>
-                        <img id="circle-icon" src={CircleIcon} alt="Circle Icon"></img>
+
+                    <button
+                        id="circle-button"
+                        className={`icon-button ${paintTool === "circle" && paintMode !== "panning" ? "active" : ""}`}
+                        disabled={paintMode === "painting"}
+                        onClick={handleBrushChange}
+                    >
+                        <img src={CircleIcon} alt="" />
                         <span>Circle</span>
                     </button>
-                    <button id="polygon-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintTool === "polygon" & paintMode !== "panning" ? "#8171D5" : "#E9E5F7"}}>
-                        <img id="polygon-icon" src={PolygonIcon} alt="Polygon Icon"></img>
+
+                    <button
+                        id="polygon-button"
+                        className={`icon-button ${paintTool === "polygon" && paintMode !== "panning" ? "active" : ""}`}
+                        disabled={paintMode === "painting"}
+                        onClick={handleBrushChange}
+                    >
+                        <img src={PolygonIcon} alt="" />
                         <span>Polygon</span>
                     </button>
-                    <button id="pan-button" className="icon-button" disabled={paintMode === "painting"} onClick={handleBrushChange} style={{backgroundColor: paintMode === "panning" ? "#8171D5" : "#E9E5F7"}}>
-                        <img id="pan-icon" src={PanIcon} alt="Pan Icon"></img>
+
+                    <button
+                        id="pan-button"
+                        className={`icon-button ${paintMode === "panning" ? "active" : ""}`}
+                        disabled={paintMode === "painting"}
+                        onClick={handleBrushChange}
+                    >
+                        <img src={PanIcon} alt="" />
                         <span>Pan</span>
                     </button>
                 </div>
                     
                 {/* Draw/Delete Toggles */}
-                <div style={{display: "flex", justifyContent: "center"}}>
-                    <button className="mode-button" id="draw-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: deleteMode ? "#E9E5F7" : "#8171D5"}}>Draw</button>
-                    <button className="mode-button" id="delete-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: deleteMode ? "#8171D5" : "#E9E5F7"}}>Delete</button>
+                <div className="brush-mode-container">
+                    <button
+                        className={`mode-button ${!deleteMode ? "active" : ""}`}
+                        id="draw-button"
+                        disabled={paintMode === "painting"}
+                        onClick={handleDeleteChange}
+                    >
+                        Draw
+                    </button>
+
+                    <button
+                        className={`mode-button ${deleteMode ? "active" : ""}`}
+                        id="delete-button"
+                        disabled={paintMode === "painting"}
+                        onClick={handleDeleteChange}
+                    >
+                        Delete
+                    </button>
                 </div>
 
                 {/* Info Box */}
@@ -170,13 +255,37 @@ const BrushBox = ({paintTool, paintToolSetter, paintMode, paintModeSetter, delet
                     <div class="stamp-overlay-header">
                         <h3>Stamp Library</h3>
                     </div>
-                    <div style={{display: "flex", justifyContent: "center"}}>
-                        <button className="mode-button" id="select-button" disabled={paintMode === "painting"} onClick={handleSelectionChange} style={{backgroundColor: paintMode === "selection" ? "#8171D5" : "#E9E5F7"}}>Select Stamp</button>
-                        <button className="mode-button" id="draw-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: !deleteMode && paintMode !== "selection" ? "#8171D5" : "#E9E5F7"}}>Add Stamp</button>
-                        <button className="mode-button" id="delete-button" disabled={paintMode === "painting"} onClick={handleDeleteChange} style={{backgroundColor: deleteMode && paintMode !== "selection" ? "#8171D5" : "#E9E5F7"}}>Delete Stamp</button>
+                    {/* Scrollable Category Box */}
+                    <div className="stamp-category-list">
+                        {stampCategories}
                     </div>
-                    <div class="stamp-overlay-grid">
-                        {stampGridItems}
+                    <div className="mode-selection-container">
+                        <button
+                            className={`mode-button ${paintMode === "selection" ? "active" : ""}`}
+                            id="select-button"
+                            disabled={paintMode === "painting"}
+                            onClick={handleSelectionChange}
+                        >
+                            Select Stamp
+                        </button>
+
+                        <button
+                            className={`mode-button ${!deleteMode && paintMode !== "selection" ? "active" : ""}`}
+                            id="draw-button"
+                            disabled={paintMode === "painting"}
+                            onClick={handleDeleteChange}
+                        >
+                            Add Stamp
+                        </button>
+
+                        <button
+                            className={`mode-button ${deleteMode && paintMode !== "selection" ? "active" : ""}`}
+                            id="delete-button"
+                            disabled={paintMode === "painting"}
+                            onClick={handleDeleteChange}
+                        >
+                            Delete Stamp
+                        </button>
                     </div>
                 </div>
             </div>

@@ -10,7 +10,7 @@ import MapEditorToolBar from './components/MapEditorToolBar';
 function App() {
 
   const [paintTool, paintToolSetter] = useState("line");
-  const [drawStamp, setDrawStamp] = useState(StampDatabase["tree"]);
+  const [drawStamp, setDrawStamp] = useState(StampDatabase.simpleIconCategory.stamps["tree"]);
   const [paintMode, paintModeSetter] = useState("inactive");
   const [deleteMode, setDeleteMode] = useState(false);
   const [dimensions, setDimensions] = useState([100,100]);
